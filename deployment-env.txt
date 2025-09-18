@@ -1,0 +1,17 @@
+# Environment Variables for Vercel Deployment - INMAN Project
+# Copy these variables to your Vercel dashboard under Project Settings > Environment Variables
+# IMPORTANT: Update DB_HOST and other database credentials for your production database
+
+# Database Configuration
+DB_HOST=your-production-database-host
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=inman_db
+
+# Server Configuration
+NODE_ENV=production
+SESSION_SECRET=inman_secret_key_2024
+
+# Frontend Configuration (for API calls)
+VITE_API_URL=https://despliegue-inman.vercel.app

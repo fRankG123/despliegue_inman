@@ -43,11 +43,30 @@ process.on('unhandledRejection', (err) => {
 
 // Middleware CORS mejorado
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
+  // Allow Vercel domains and localhost for development
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://inman.vercel.app',
+    /\.vercel\.app$/
+  ];
+
+  const origin = req.headers.origin;
+  const isAllowed = allowedOrigins.some(allowedOrigin => {
+    if (typeof allowedOrigin === 'string') {
+      return allowedOrigin === origin;
+    }
+    return allowedOrigin.test(origin);
+  });
+
+  if (isAllowed || !origin) {
+    res.header('Access-Control-Allow-Origin', origin || '*');
+  }
+
   res.header('Access-Control-Allow-Credentials', 'true');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-  
+
   if (req.method === 'OPTIONS') {
     res.sendStatus(200);
   } else {
@@ -56,7 +75,27 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: function (origin, callback) {
+    // Allow requests with no origin (mobile apps, etc.)
+    if (!origin) return callback(null, true);
+
+    const allowedOrigins = [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'https://inman.vercel.app'
+    ];
+
+    // Allow all Vercel preview deployments
+    if (origin.includes('.vercel.app')) {
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
@@ -468,19 +507,31 @@ app.get('/api/test-db', async (req, res) => {
   }
 });
 
+// Simple API test endpoint
+app.get('/api/test', (req, res) => {
+  res.json({
+    message: 'INMAN API is working! 🚀',
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
 // Error handling middleware
 app.use((error, req, res, next) => {
   console.error('Unhandled error:', error);
   res.status(500).json({ error: 'Error interno del servidor' });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`🚀 INMAN Backend running on port ${PORT}`);
-  console.log(`📊 Dashboard: http://localhost:${PORT}/api/test-db`);
-  console.log(`🔐 Environment: ${process.env.NODE_ENV}`);
-}).on('error', (err) => {
-  console.error('❌ Server startup error:', err);
-});
-
+// Export for Vercel serverless functions
 module.exports = app;
+
+// For local development
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 INMAN Backend running on port ${PORT}`);
+    console.log(`📊 Dashboard: http://localhost:${PORT}/api/test-db`);
+    console.log(`🔐 Environment: ${process.env.NODE_ENV}`);
+  }).on('error', (err) => {
+    console.error('❌ Server startup error:', err);
+  });
+}

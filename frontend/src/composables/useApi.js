@@ -1,6 +1,11 @@
 import { ref } from 'vue'
 import axios from 'axios'
 
+// Configure axios base URL
+const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+axios.defaults.baseURL = baseURL
+axios.defaults.withCredentials = true
+
 export const useApi = () => {
   const loading = ref(false)
   const error = ref(null)
@@ -10,7 +15,11 @@ export const useApi = () => {
     error.value = null
 
     try {
-      const config = { method, url }
+      const config = {
+        method,
+        url,
+        withCredentials: true
+      }
       if (data) config.data = data
 
       const response = await axios(config)
